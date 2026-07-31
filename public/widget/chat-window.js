@@ -38,11 +38,12 @@
     container.id = 'anranst-chat-window';
     container.style.cssText = [
       'position:fixed',
-      'bottom:24px',
+      'top:50%',
       'right:24px',
-      'width:480px',
+      'transform:translateY(-50%)',
+      'width:600px',
       'max-width:calc(100vw - 48px)',
-      'height:640px',
+      'height:800px',
       'max-height:calc(100vh - 48px)',
       'background:#fff',
       'border-radius:20px',

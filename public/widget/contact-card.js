@@ -28,8 +28,9 @@
     card.id = 'anranst-contact-card';
     card.style.cssText = [
       'position:fixed',
-      'bottom:24px',
+      'top:50%',
       'right:24px',
+      'transform:translateY(-50%)',
       'width:400px',
       'max-width:calc(100vw - 48px)',
       'background:#fff',
