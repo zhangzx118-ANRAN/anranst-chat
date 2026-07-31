@@ -288,12 +288,12 @@
     var brandName = (config && config.settings && config.settings.brandName) || 'ANRANST';
     
     bubble.innerHTML = '<div style="'
-      + 'position:fixed;bottom:20px;right:20px;width:60px;height:60px;border-radius:50%;'
+      + 'position:fixed;bottom:24px;right:24px;width:72px;height:72px;border-radius:50%;'
       + 'background:' + ((config && config.settings && config.settings.brandColor) || '#2E7DD1') + ';'
       + 'color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;'
-      + 'box-shadow:0 4px 12px rgba(0,0,0,0.3);z-index:99998;transition:transform 0.2s;'
+      + 'box-shadow:0 6px 20px rgba(0,0,0,0.3);z-index:99998;transition:transform 0.2s;'
       + '" onmouseover="this.style.transform=\'scale(1.1)\'" onmouseout="this.style.transform=\'scale(1)\'">'
-      + '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
+      + '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'
       + '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
       + '</svg></div>';
     
