@@ -1,0 +1,25 @@
+{
+  "name": "anranst-chat",
+  "version": "1.0.0",
+  "description": "ANRANST 在线客服系统",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "init-db": "node src/db.js --init",
+    "create-admin": "node scripts/create-admin.js",
+    "build-knowledge": "python scripts/build-knowledge.py"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.2",
+    "file-type": "^19.6.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^1.4.5-lts.1",
+    "uuid": "^10.0.0",
+    "ws": "^8.21.1"
+  }
+}

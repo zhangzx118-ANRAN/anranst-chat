@@ -1,0 +1,58 @@
+/* ANRANST Chat Widget - Shared Styles */
+/* Used alongside inline styles in widget components */
+
+.anranst-chat-reset * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Scrollbar styling for chat messages */
+#anranst-chat-messages::-webkit-scrollbar {
+  width: 6px;
+}
+#anranst-chat-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+#anranst-chat-messages::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+#anranst-chat-messages::-webkit-scrollbar-thumb:hover {
+  background: #999;
+}
+
+/* Mobile responsive */
+@media (max-width: 480px) {
+  #anranst-chat-window {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 0 !important;
+    bottom: 0 !important;
+    right: 0 !important;
+  }
+  
+  #anranst-contact-card {
+    width: calc(100% - 32px) !important;
+    max-width: calc(100% - 32px) !important;
+    bottom: 16px !important;
+    right: 16px !important;
+  }
+}
+
+/* Bubble hover effect */
+#anranst-chat-bubble:hover {
+  transform: scale(1.1) !important;
+}
+
+/* Message animation */
+.anranst-msg-enter {
+  animation: anranst-msg-fade-in 0.3s ease-out;
+}
+
+@keyframes anranst-msg-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANRANST Chat Admin</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Segoe UI,Microsoft YaHei,PingFang SC,Helvetica Neue,Arial,sans-serif;background:#1a2332;color:#333;height:100vh;overflow:hidden}
+
+.login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#1a2332 0%,#2E7DD1 100%);display:flex;align-items:center;justify-content:center;z-index:1000}
+.login-box{background:#fff;border-radius:16px;padding:40px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.login-box h1{font-size:22px;margin-bottom:8px;color:#1a2332}
+.login-box p{font-size:13px;color:#888;margin-bottom:24px}
+.login-box input{width:100%;padding:12px 14px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:12px;outline:none;transition:border-color .2s}
+.login-box input:focus{border-color:#2E7DD1}
+.login-box button{width:100%;padding:12px;background:#2E7DD1;color:#fff;border:none;border-radius:8px;font-size:15px;cursor:pointer;transition:background .2s}
+.login-box button:hover{background:#2268a8}
+.login-error{color:#e74c3c;font-size:13px;margin-bottom:12px;display:none}
+
+.app{display:none;height:100vh}
+.sidebar{width:280px;background:#1a2332;color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:20px;border-bottom:1px solid rgba(255,255,255,0.1)}
+.sidebar-header h2{font-size:16px;font-weight:600}
+.sidebar-header .sub{font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px}
+.sidebar-nav{flex:1;overflow-y:auto;padding:12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.7);transition:all .15s;margin-bottom:4px}
+.nav-item:hover{background:rgba(255,255,255,0.08);color:#fff}
+.nav-item.active{background:rgba(46,125,209,0.3);color:#fff}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:#e74c3c;color:#fff;font-size:11px;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;gap:10px}
+.agent-status-toggle{display:flex;align-items:center;gap:8px;cursor:pointer}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#95a5a6}
+.status-dot.online{background:#2ecc71}
+.agent-name{font-size:13px;color:rgba(255,255,255,0.8)}
+.logout-btn{margin-left:auto;background:none;border:none;color:rgba(255,255,255,0.5);cursor:pointer;font-size:13px;padding:4px 8px}
+.logout-btn:hover{color:#fff}
+
+.main{flex:1;display:flex;overflow:hidden}
+.content{flex:1;display:none;flex-direction:column;overflow:hidden}
+.content.active{display:flex}
+.content-header{padding:16px 24px;background:#fff;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.content-header h1{font-size:18px;color:#1a2332}
+
+.conv-layout{display:flex;flex:1;overflow:hidden}
+.conv-list{width:320px;border-right:1px solid #eee;overflow-y:auto;background:#fafbfc;flex-shrink:0}
+.conv-item{padding:14px 16px;border-bottom:1px solid #eee;cursor:pointer;transition:background .15s}
+.conv-item:hover{background:#f0f4fa}
+.conv-item.active{background:#e8f1fc;border-left:3px solid #2E7DD1}
+.conv-item-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.conv-visitor{font-size:14px;font-weight:600;color:#333}
+.conv-time{font-size:11px;color:#999}
+.conv-last{font-size:13px;color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-meta{display:flex;gap:8px;margin-top:4px}
+.conv-badge{font-size:10px;padding:1px 6px;border-radius:8px;background:#eee;color:#666}
+.conv-badge.unread{background:#e74c3c;color:#fff}
+.conv-badge.lang{background:#2E7DD1;color:#fff}
+
+.conv-chat{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:12px 20px;border-bottom:1px solid #eee;background:#fff;flex-shrink:0}
+.chat-header h3{font-size:15px;margin-bottom:2px}
+.chat-header .meta{font-size:12px;color:#888}
+.chat-messages{flex:1;overflow-y:auto;padding:16px 20px;background:#f5f7fa;display:flex;flex-direction:column;gap:12px}
+.chat-msg{display:flex;flex-direction:column;max-width:70%}
+.chat-msg.visitor{align-self:flex-start;align-items:flex-start}
+.chat-msg.agent{align-self:flex-end;align-items:flex-end}
+.chat-msg .bubble{padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.5;word-break:break-word}
+.chat-msg.visitor .bubble{background:#fff;color:#333;border-bottom-left-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,0.08)}
+.chat-msg.agent .bubble{background:#2E7DD1;color:#fff;border-bottom-right-radius:4px}
+.chat-msg .time{font-size:11px;color:#999;margin-top:4px}
+.chat-input{padding:12px 16px;border-top:1px solid #eee;background:#fff;flex-shrink:0;display:flex;gap:8px;align-items:flex-end}
+.chat-input textarea{flex:1;border:1px solid #ddd;border-radius:10px;padding:10px 12px;font-size:14px;resize:none;outline:none;max-height:100px;font-family:inherit}
+.chat-input textarea:focus{border-color:#2E7DD1}
+.chat-input button{background:#2E7DD1;color:#fff;border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.chat-input button:hover{background:#2268a8}
+.quick-replies-bar{padding:8px 16px;border-top:1px solid #eee;background:#fafbfc;display:flex;gap:8px;overflow-x:auto;flex-shrink:0}
+.qr-btn{background:#fff;border:1px solid #ddd;border-radius:16px;padding:4px 12px;font-size:12px;color:#555;cursor:pointer;white-space:nowrap}
+.qr-btn:hover{background:#e8f1fc;border-color:#2E7DD1;color:#2E7DD1}
+
+.stats-grid{padding:24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;overflow-y:auto}
+.stat-card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.stat-card .label{font-size:13px;color:#888;margin-bottom:8px}
+.stat-card .value{font-size:28px;font-weight:700;color:#1a2332}
+
+.settings-form{padding:24px;overflow-y:auto;max-width:600px}
+.settings-section{background:#fff;border-radius:12px;padding:24px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.settings-section h3{font-size:15px;margin-bottom:16px;color:#1a2332}
+.settings-field{margin-bottom:14px}
+.settings-field label{display:block;font-size:13px;color:#666;margin-bottom:6px}
+.settings-field input,.settings-field textarea,.settings-field select{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;outline:none;font-family:inherit}
+.settings-field input:focus,.settings-field textarea:focus{border-color:#2E7DD1}
+.settings-save{background:#2E7DD1;color:#fff;border:none;padding:10px 28px;border-radius:8px;font-size:14px;cursor:pointer}
+.settings-save:hover{background:#2268a8}
+
+.qr-list{padding:24px;overflow-y:auto}
+.qr-item{background:#fff;border-radius:8px;padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:start;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.qr-item .content{flex:1}
+.qr-item .title{font-weight:600;font-size:14px;margin-bottom:4px}
+.qr-item .text{font-size:13px;color:#666}
+.qr-item .lang-tag{font-size:11px;padding:2px 8px;border-radius:4px;background:#e8f1fc;color:#2E7DD1;margin-left:8px}
+.qr-add-btn{background:#2E7DD1;color:#fff;border:none;padding:10px 20px;border-radius:8px;cursor:pointer;font-size:14px;margin-bottom:16px}
+
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#999}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:0.4}
+.empty-state p{font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <h1>ANRANST Chat Admin</h1>
+    <p>Sign in to manage customer conversations</p>
+    <div class="login-error" id="loginError">Invalid username or password</div>
+    <input type="text" id="loginUser" placeholder="Username" autocomplete="username">
+    <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>ANRANST Chat</h2>
+      <div class="sub">Customer Support Console</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-item active" data-view="conversations">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Conversations
+        <span class="nav-badge" id="unreadBadge" style="display:none">0</span>
+      </div>
+      <div class="nav-item" data-view="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Statistics
+      </div>
+      <div class="nav-item" data-view="quickreplies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Quick Replies
+      </div>
+      <div class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="agent-status-toggle" id="statusToggle">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="agent-name" id="agentName">Admin</span>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Logout</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="content active" id="view-conversations">
+      <div class="conv-layout">
+        <div class="conv-list" id="convList">
+          <div class="empty-state" style="padding:40px 16px"><p>Loading...</p></div>
+        </div>
+        <div class="conv-chat" id="convChat">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <p>Select a conversation to start chatting</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="view-stats">
+      <div class="content-header"><h1>Statistics</h1></div>
+      <div class="stats-grid" id="statsGrid"></div>
+    </div>
+
+    <div class="content" id="view-quickreplies">
+      <div class="content-header"><h1>Quick Replies</h1></div>
+      <div class="qr-list" id="qrList"></div>
+    </div>
+
+    <div class="content" id="view-settings">
+      <div class="content-header"><h1>Settings</h1></div>
+      <div class="settings-form" id="settingsForm"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var API = '/admin/api';
+var token = localStorage.getItem('anranst_admin_token');
+var currentView = 'conversations';
+var currentConvId = null;
+var conversations = [];
+var ws = null;
+var quickReplies = [];
+
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('loginPass').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doLogin();
+});
+
+function doLogin() {
+  var user = document.getElementById('loginUser').value.trim();
+  var pass = document.getElementById('loginPass').value;
+  if (!user || !pass) return;
+  fetch(API + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: user, password: pass }),
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.token) {
+        token = data.token;
+        localStorage.setItem('anranst_admin_token', token);
+        showApp();
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    })
+    .catch(function() {
+      document.getElementById('loginError').style.display = 'block';
+    });
+}
+
+function showApp() {
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  initApp();
+}
+
+function initApp() {
+  document.querySelectorAll('.nav-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      switchView(this.getAttribute('data-view'));
+    });
+  });
+  document.getElementById('logoutBtn').addEventListener('click', function() {
+    localStorage.removeItem('anranst_admin_token');
+    location.reload();
+  });
+  document.getElementById('statusToggle').addEventListener('click', toggleAgentStatus);
+  connectAdminWs();
+  loadConversations();
+  loadAgentStatus();
+}
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.nav-item').forEach(function(i) { i.classList.remove('active'); });
+  document.querySelector('[data-view="' + view + '"]').classList.add('active');
+  document.querySelectorAll('.content').forEach(function(c) { c.classList.remove('active'); });
+  document.getElementById('view-' + view).classList.add('active');
+  if (view === 'stats') loadStats();
+  if (view === 'quickreplies') loadQuickReplies();
+  if (view === 'settings') loadSettings();
+}
+
+function connectAdminWs() {
+  if (!token) return;
+  var wsUrl = location.origin.replace('http', 'ws') + '/ws?token=' + token + '&role=admin';
+  try {
+    ws = new WebSocket(wsUrl);
+    ws.onmessage = function(event) {
+      try {
+        var data = JSON.parse(event.data);
+        handleWsMessage(data);
+      } catch(e) {}
+    };
+    ws.onclose = function() {
+      setTimeout(function() { if (token) connectAdminWs(); }, 5000);
+    };
+  } catch(e) {}
+}
+
+function handleWsMessage(data) {
+  switch(data.type) {
+    case 'message':
+      if (data.message) {
+        loadConversations();
+        if (currentConvId === data.message.conversation_id) {
+          addMessageToChat(data.message);
+        }
+      }
+      break;
+    case 'agent_status':
+      updateStatusUI(data.status === 'online');
+      break;
+  }
+}
+
+function loadConversations() {
+  fetch(API + '/conversations', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      conversations = data.conversations || [];
+      renderConvList();
+      updateUnreadBadge();
+    })
+    .catch(function() {});
+}
+
+function renderConvList() {
+  var list = document.getElementById('convList');
+  if (conversations.length === 0) {
+    list.innerHTML = '<div class="empty-state" style="padding:40px 16px"><p>No conversations yet</p></div>';
+    return;
+  }
+  list.innerHTML = conversations.map(function(c) {
+    var time = formatTime(c.last_message_at || c.created_at);
+    var langTag = c.visitor_language ? '<span class="conv-badge lang">' + c.visitor_language.toUpperCase() + '</span>' : '';
+    var unreadTag = c.unread_count > 0 ? '<span class="conv-badge unread">' + c.unread_count + '</span>' : '';
+    var statusTag = c.status === 'pending' ? '<span class="conv-badge">pending</span>' : '';
+    return '<div class="conv-item' + (c.id === currentConvId ? ' active' : '') + '" data-id="' + c.id + '">' +
+      '<div class="conv-item-top">' +
+        '<span class="conv-visitor">' + (c.visitor_name || 'Visitor #' + (c.visitor_session_id || '').substring(0, 8)) + '</span>' +
+        '<span class="conv-time">' + time + '</span>' +
+      '</div>' +
+      '<div class="conv-last">' + (c.last_message || 'No messages') + '</div>' +
+      '<div class="conv-meta">' + langTag + unreadTag + statusTag + '</div>' +
+    '</div>';
+  }).join('');
+  list.querySelectorAll('.conv-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      selectConversation(this.getAttribute('data-id'));
+    });
+  });
+}
+
+function selectConversation(convId) {
+  currentConvId = convId;
+  renderConvList();
+  fetch(API + '/conversations/' + convId, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      renderChatPanel(data);
+    })
+    .catch(function() {});
+}
+
+function renderChatPanel(conv) {
+  var chat = document.getElementById('convChat');
+  var visitorInfo = conv.visitor_name || 'Visitor';
+  var pageInfo = conv.page_context ? conv.page_context.title || conv.page_context.url : '';
+  var langInfo = conv.visitor_language ? conv.visitor_language.toUpperCase() : '';
+  chat.innerHTML = [
+    '<div class="chat-header">',
+    '  <h3>' + visitorInfo + '</h3>',
+    '  <div class="meta">' + (langInfo ? 'Language: ' + langInfo + ' · ' : '') + (pageInfo ? 'Page: ' + pageInfo : '') + '</div>',
+    '</div>',
+    '<div class="chat-messages" id="chatMessages"></div>',
+    '<div class="quick-replies-bar" id="qrBar"></div>',
+    '<div class="chat-input">',
+    '  <textarea id="agentInput" placeholder="Type a message..." rows="1"></textarea>',
+    '  <button id="agentSendBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>',
+    '</div>',
+  ].join('');
+  var msgContainer = document.getElementById('chatMessages');
+  (conv.messages || []).forEach(function(m) {
+    addMessageToChat(m);
+  });
+  loadQuickRepliesForChat(conv.visitor_language || 'en');
+  var input = document.getElementById('agentInput');
+  document.getElementById('agentSendBtn').addEventListener('click', function() {
+    sendAgentMessage(conv.id);
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendAgentMessage(conv.id);
+    }
+  });
+  input.addEventListener('input', function() {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+  });
+  input.focus();
+  loadConversations();
+}
+
+function addMessageToChat(msg) {
+  var container = document.getElementById('chatMessages');
+  if (!container) return;
+  var div = document.createElement('div');
+  div.className = 'chat-msg ' + (msg.sender_type === 'agent' ? 'agent' : 'visitor');
+  var bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = msg.content;
+  var time = document.createElement('div');
+  time.className = 'time';
+  time.textContent = formatTime(msg.created_at);
+  div.appendChild(bubble);
+  div.appendChild(time);
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function sendAgentMessage(convId) {
+  var input = document.getElementById('agentInput');
+  var text = input.value.trim();
+  if (!text) return;
+  fetch(API + '/conversations/' + convId + '/messages', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: text }),
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      input.value = '';
+      input.style.height = 'auto';
+      addMessageToChat(data.message);
+      loadConversations();
+    })
+    .catch(function() {});
+}
+
+function loadQuickRepliesForChat(lang) {
+  fetch(API + '/quick-replies?lang=' + lang, {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      quickReplies = data.replies || [];
+      var bar = document.getElementById('qrBar');
+      if (bar) {
+        bar.innerHTML = quickReplies.map(function(qr, i) {
+          return '<button class="qr-btn" data-idx="' + i + '">' + qr.title + '</button>';
+        }).join('');
+        bar.querySelectorAll('.qr-btn').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var idx = parseInt(this.getAttribute('data-idx'));
+            var input = document.getElementById('agentInput');
+            input.value = quickReplies[idx].content;
+            input.focus();
+          });
+        });
+      }
+    })
+    .catch(function() {});
+}
+
+function loadStats() {
+  fetch(API + '/stats', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var grid = document.getElementById('statsGrid');
+      var stats = data.stats || {};
+      var cards = [
+        ['Total Conversations', stats.total_conversations || 0],
+        ['Active Conversations', stats.active_conversations || 0],
+        ['Pending Conversations', stats.pending_conversations || 0],
+        ['Total Messages', stats.total_messages || 0],
+        ['Visitor Messages', stats.visitor_messages || 0],
+        ['Agent Messages', stats.agent_messages || 0],
+        ['Avg Response Time', (stats.avg_response_time || 'N/A') + (stats.avg_response_time ? 's' : '')],
+        ['Offline Messages', stats.offline_messages || 0],
+      ];
+      grid.innerHTML = cards.map(function(c) {
+        return '<div class="stat-card"><div class="label">' + c[0] + '</div><div class="value">' + c[1] + '</div></div>';
+      }).join('');
+    })
+    .catch(function() {});
+}
+
+function loadQuickReplies() {
+  fetch(API + '/quick-replies', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var list = document.getElementById('qrList');
+      var replies = data.replies || [];
+      list.innerHTML = '<button class="qr-add-btn" onclick="alert(\'Quick reply creation coming soon\')">+ Add Quick Reply</button>' +
+        replies.map(function(qr) {
+          return '<div class="qr-item"><div class="content">' +
+            '<div class="title">' + qr.title + '<span class="lang-tag">' + (qr.language || 'all').toUpperCase() + '</span></div>' +
+            '<div class="text">' + (qr.content || '').substring(0, 100) + '</div>' +
+          '</div></div>';
+        }).join('');
+    })
+    .catch(function() {});
+}
+
+function loadSettings() {
+  fetch(API + '/ai-settings', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      var s = data.settings || {};
+      var form = document.getElementById('settingsForm');
+      form.innerHTML = [
+        '<div class="settings-section">',
+        '  <h3>AI Assistant</h3>',
+        '  <div class="settings-field">',
+        '    <label>AI Draft Auto-Reply (when agent offline)</label>',
+        '    <select id="aiEnabled">',
+        '      <option value="0"' + (s.ai_enabled ? '' : ' selected') + '>Disabled</option>',
+        '      <option value="1"' + (s.ai_enabled ? ' selected' : '') + '>Enabled</option>',
+        '    </select>',
+        '  </div>',
+        '  <div class="settings-field">',
+        '    <label>AI Model</label>',
+        '    <input type="text" id="aiModel" value="' + (s.ai_model || '') + '" placeholder="e.g. gpt-4o-mini">',
+        '  </div>',
+        '  <div class="settings-field">',
+        '    <label>System Prompt</label>',
+        '    <textarea id="aiSystemPrompt" rows="4" placeholder="Instructions for AI assistant...">' + (s.ai_system_prompt || '') + '</textarea>',
+        '  </div>',
+        '</div>',
+        '<div class="settings-section">',
+        '  <h3>Trigger Settings</h3>',
+        '  <div class="settings-field">',
+        '    <label>Contact Card Delay (seconds)</label>',
+        '    <input type="number" id="cardDelay" value="' + (s.card_delay_sec || 5) + '">',
+        '  </div>',
+        '  <div class="settings-field">',
+        '    <label>Chat Window Delay (seconds)</label>',
+        '    <input type="number" id="chatDelay" value="' + (s.chat_delay_sec || 30) + '">',
+        '  </div>',
+        '</div>',
+        '<button class="settings-save" id="saveSettings">Save Settings</button>',
+      ].join('');
+      document.getElementById('saveSettings').addEventListener('click', saveSettings);
+    })
+    .catch(function() {});
+}
+
+function saveSettings() {
+  var data = {
+    ai_enabled: document.getElementById('aiEnabled').value === '1',
+    ai_model: document.getElementById('aiModel').value,
+    ai_system_prompt: document.getElementById('aiSystemPrompt').value,
+    card_delay_sec: parseInt(document.getElementById('cardDelay').value, 10),
+    chat_delay_sec: parseInt(document.getElementById('chatDelay').value, 10),
+  };
+  fetch(API + '/ai-settings', {
+    method: 'PUT',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+    .then(function(r) { return r.json(); })
+    .then(function() {
+      alert('Settings saved!');
+    })
+    .catch(function() {
+      alert('Failed to save settings');
+    });
+}
+
+function loadAgentStatus() {
+  fetch(API + '/agent/status', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      updateStatusUI(data.status === 'online');
+      document.getElementById('agentName').textContent = data.agent_name || 'Admin';
+    })
+    .catch(function() {});
+}
+
+function toggleAgentStatus() {
+  var isOnline = document.getElementById('statusDot').classList.contains('online');
+  var newStatus = isOnline ? 'offline' : 'online';
+  fetch(API + '/agent/status', {
+    method: 'PATCH',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: newStatus }),
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      updateStatusUI(data.status === 'online');
+    })
+    .catch(function() {});
+}
+
+function updateStatusUI(online) {
+  var dot = document.getElementById('statusDot');
+  if (online) {
+    dot.classList.add('online');
+  } else {
+    dot.classList.remove('online');
+  }
+}
+
+function updateUnreadBadge() {
+  var total = conversations.reduce(function(sum, c) {
+    return sum + (c.unread_count || 0);
+  }, 0);
+  var badge = document.getElementById('unreadBadge');
+  if (total > 0) {
+    badge.textContent = total;
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function formatTime(ts) {
+  if (!ts) return '';
+  try {
+    var d = new Date(ts);
+    var now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+    }
+    return (d.getMonth()+1) + '/' + d.getDate();
+  } catch(e) {
+    return '';
+  }
+}
+
+// Auto-init if token exists
+if (token) {
+  showApp();
+}
+</script>
+</body>
+</html>
