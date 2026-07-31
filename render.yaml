@@ -1,0 +1,28 @@
+render:
+  type: web
+  name: anranst-chat
+  env: node
+  region: singapore
+  plan: free
+  buildCommand: npm install
+  startCommand: node src/index.js
+  healthCheckPath: /health
+  envVars:
+    - key: NODE_ENV
+      value: production
+    - key: PORT
+      value: 3100
+    - key: JWT_SECRET
+      sync: false
+    - key: ADMIN_USERNAME
+      value: admin
+    - key: ADMIN_PASSWORD
+      sync: false
+    - key: SITE_ID
+      value: anranst-com
+    - key: WHATSAPP
+      value: "8615637973199"
+    - key: WECHAT
+      value: anran-wear-parts
+    - key: ALLOWED_ORIGINS
+      value: "https://anranst.com,https://www.anranst.com"

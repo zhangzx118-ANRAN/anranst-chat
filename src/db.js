@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import bcryptLib from 'bcryptjs';
+const bcrypt = bcryptLib;
 import { config } from './config.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -266,6 +268,18 @@ function seedDefaultData(db) {
       stmt.run(config.site.id, lang, title, content, order);
     }
     console.log('[DB] Default quick replies seeded');
+  }
+
+  // Auto-create admin account from env vars if not exists
+  const existingAgent = db.prepare('SELECT id FROM agents WHERE username = ?').get(process.env.ADMIN_USERNAME || 'admin');
+  if (!existingAgent) {
+    const adminPassword = process.env.ADMIN_PASSWORD || 'Anranst2026!';
+    const hash = bcrypt.hashSync(adminPassword, 10);
+    db.prepare(`
+      INSERT OR IGNORE INTO agents (username, password_hash, display_name, role, status)
+      VALUES (?, ?, 'Admin', 'admin', 'offline')
+    `).run(process.env.ADMIN_USERNAME || 'admin', hash);
+    console.log('[DB] Default admin account created');
   }
 }
 

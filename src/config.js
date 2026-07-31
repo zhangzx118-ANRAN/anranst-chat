@@ -30,8 +30,8 @@ export const config = {
 
   site: {
     id: process.env.SITE_ID || 'anranst-com',
-    whatsappNumber: process.env.WHATSAPP_NUMBER || '8615637973199',
-    wechatId: process.env.WECHAT_ID || 'anran-wear-parts',
+    whatsappNumber: process.env.WHATSAPP || process.env.WHATSAPP_NUMBER || '8615637973199',
+    wechatId: process.env.WECHAT || process.env.WECHAT_ID || 'anran-wear-parts',
   },
 
   allowedOrigins: (process.env.ALLOWED_ORIGINS || '')
